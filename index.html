@@ -260,6 +260,24 @@
             gap: 16px;
           }
           .cv-sub + .cv-sub { margin-top: 18px; }
+          .cv-roles {
+            position: relative;
+            border-left: 2px solid #e2e2e2;
+            padding-left: 18px;
+            margin-left: -6px;
+          }
+          .cv-roles .cv-sub { position: relative; }
+          .cv-roles .cv-sub::before {
+            content: "";
+            position: absolute;
+            left: -24px;
+            top: 7px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #bdbdbd;
+          }
+          .cv-group > td:first-child img { margin-top: 2px; }
           .cv-sub-text { flex: 1; min-width: 0; }
           .cv-sub-date {
             width: 29.3%;
@@ -269,6 +287,9 @@
           @media (max-width: 700px) {
             .cv-sub { display: block; }
             .cv-sub + .cv-sub { margin-top: 14px; }
+            .cv-group { align-items: start !important; }
+            .cv-roles { margin-left: 0; padding-left: 14px; }
+            .cv-roles .cv-sub::before { left: -20px; }
             .cv-sub-text { line-height: 1.45; }
             .cv-sub-date {
               width: auto;
@@ -890,12 +911,13 @@
                         </td>
                       </tr>
 
-                      <tr class="cv-row">
-                        <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
+                      <tr class="cv-row cv-group">
+                        <td style="padding:0;width:18%;vertical-align:top;text-align:center;">
                           <img src="images/kookmin_University.png" alt="Kookmin University logo"
                                style="width:100%;max-width:80px;height:auto;object-fit:contain;">
                         </td>
-                        <td colspan="2" style="padding:0;width:82%;vertical-align:middle;line-height:1.6;">
+                        <td colspan="2" style="padding:0;width:82%;vertical-align:top;line-height:1.6;">
+                          <div class="cv-roles">
                           <div class="cv-sub">
                             <div class="cv-sub-text">
                               <strong>Research Intern, Smart Embedded Systems Lab, Kookmin University</strong><br>
@@ -909,6 +931,7 @@
                               Advisor: <a href="https://scholar.google.com/citations?user=eKnZJWUAAAAJ&hl=ko">Kyeongsik Min</a>
                             </div>
                             <div class="cv-sub-date">May 2024 – Dec 2025</div>
+                          </div>
                           </div>
                         </td>
                       </tr>
