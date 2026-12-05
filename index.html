@@ -253,6 +253,32 @@
             text-align: center;
           }
 
+          /* ===== Grouped experience (one logo, several roles) ===== */
+          .cv-sub {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+          }
+          .cv-sub + .cv-sub { margin-top: 18px; }
+          .cv-sub-text { flex: 1; min-width: 0; }
+          .cv-sub-date {
+            width: 29.3%;
+            text-align: right;
+            white-space: nowrap;
+          }
+          @media (max-width: 700px) {
+            .cv-sub { display: block; }
+            .cv-sub + .cv-sub { margin-top: 14px; }
+            .cv-sub-text { line-height: 1.45; }
+            .cv-sub-date {
+              width: auto;
+              text-align: left;
+              font-size: 13px;
+              color: #666;
+              margin-top: 4px;
+            }
+          }
+
           /* ===== Profile Links ===== */
           .profile-links {
             display: flex;
@@ -866,32 +892,24 @@
 
                       <tr class="cv-row">
                         <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/Smart Embedded System Lab.png"
-                               alt="Smart Embedded Systems Laboratory logo"
-                               style="width:100%;max-width:130px;height:auto;object-fit:contain;">
+                          <img src="images/kookmin_University.png" alt="Kookmin University logo"
+                               style="width:100%;max-width:80px;height:auto;object-fit:contain;">
                         </td>
-                      
-                        <td style="padding:0;width:58%;vertical-align:middle;line-height:1.6;">
-                          <strong>Research Intern, Smart Embedded Systems Lab, Kookmin University</strong><br>
-                          Advisor: <a href="https://cms.kookmin.ac.kr/SESLAB/index.do">Gumin Jeong</a>
-                        </td>
-                      
-                        <td style="padding:0;width:24%;vertical-align:middle;text-align:right;white-space:nowrap;">
-                          Jul 2025 – Dec 2025
-                        </td>
-                      </tr>
-          
-                      <tr class="cv-row">
-                        <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/Intergrated_Systems_Lab.png" alt="Integrated Systems Lab logo"
-                               style="width:100%;max-width:130px;height:auto;object-fit:contain;">
-                        </td>
-                        <td style="padding:0;width:58%;vertical-align:middle;line-height:1.6;">
-                          <strong>Research Administrative Assistant, Integrated Systems Lab, Kookmin University</strong><br>
-                          Advisor: <a href="https://scholar.google.com/citations?user=eKnZJWUAAAAJ&hl=ko">Kyeongsik Min</a>
-                        </td>
-                        <td style="padding:0;width:24%;vertical-align:middle;text-align:right;white-space:nowrap;">
-                          May 2024 – Dec 2025
+                        <td colspan="2" style="padding:0;width:82%;vertical-align:middle;line-height:1.6;">
+                          <div class="cv-sub">
+                            <div class="cv-sub-text">
+                              <strong>Research Intern, Smart Embedded Systems Lab, Kookmin University</strong><br>
+                              Advisor: <a href="https://cms.kookmin.ac.kr/SESLAB/index.do">Gumin Jeong</a>
+                            </div>
+                            <div class="cv-sub-date">Jul 2025 – Dec 2025</div>
+                          </div>
+                          <div class="cv-sub">
+                            <div class="cv-sub-text">
+                              <strong>Research Administrative Assistant, Integrated Systems Lab, Kookmin University</strong><br>
+                              Advisor: <a href="https://scholar.google.com/citations?user=eKnZJWUAAAAJ&hl=ko">Kyeongsik Min</a>
+                            </div>
+                            <div class="cv-sub-date">May 2024 – Dec 2025</div>
+                          </div>
                         </td>
                       </tr>
 
