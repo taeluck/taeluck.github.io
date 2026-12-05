@@ -253,6 +253,17 @@
             text-align: center;
           }
 
+          /* ===== Uniform logo size (desktop) ===== */
+          @media (min-width: 701px) {
+            .cv-row > td:first-child img {
+              width: auto !important;
+              height: auto !important;
+              max-width: 116px !important;
+              max-height: 80px !important;
+              object-fit: contain;
+            }
+          }
+
           /* ===== Grouped experience (one logo, several roles) ===== */
           .cv-sub {
             display: flex;
@@ -831,7 +842,7 @@
                       <!-- UNIST -->
                       <tr class="cv-row">
                         <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/Unist_logo.jpg"
+                          <img src="images/Unist_logo_trim.png"
                                alt="UNIST logo"
                                style="width:105px;height:105px;object-fit:contain;">
                         </td>
@@ -885,7 +896,7 @@
           
                       <tr class="cv-row">
                         <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/3Dvision_Robotics_lab.png" alt="3D Vision and Robotics Lab logo"
+                          <img src="images/3Dvision_Robotics_lab_trim.png" alt="3D Vision and Robotics Lab logo"
                                style="width:100%;max-width:130px;height:auto;object-fit:contain;">
                         </td>
                         <td style="padding:0;width:58%;vertical-align:middle;line-height:1.6;">
