@@ -18,9 +18,16 @@
 #site-bot {
   width: calc(30px * var(--bot-px));
   height: calc(30px * var(--bot-px));
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transform-origin: 50% 90%;
   opacity: 0;
   transition: opacity 0.4s ease;
+}
+
+#site-bot[data-state="held"] {
+  cursor: grabbing;
 }
 
 #site-bot.ready {
@@ -114,11 +121,42 @@
   100% { opacity: 0; translate: 0 -26px; }
 }
 
+.site-bot-debris,
+.site-bot-bonk {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 51;
+  pointer-events: none;
+}
+
+.site-bot-debris {
+  width: 6px;
+  height: 6px;
+}
+
+.site-bot-bonk {
+  margin: -14px 0 0 -26px;
+  color: #ff6f5a;
+  font: 800 16px/1 ui-monospace, Menlo, monospace;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #3a2e2a;
+  animation: site-bot-bonk 0.7s ease-out forwards;
+}
+
+@keyframes site-bot-bonk {
+  0% { opacity: 1; scale: 0.6; }
+  25% { opacity: 1; scale: 1.25; }
+  100% { opacity: 0; scale: 1; translate: 0 -14px; }
+}
+
 /* Hidden on small screens and for people who prefer less motion. */
 @media (max-width: 800px), (hover: none), (prefers-reduced-motion: reduce) {
   #site-bot,
   .site-bot-battery,
-  .site-bot-pop {
+  .site-bot-pop,
+  .site-bot-debris,
+  .site-bot-bonk {
     display: none !important;
   }
 }

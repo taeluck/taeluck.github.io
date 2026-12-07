@@ -1,5 +1,5 @@
 // Little pixel robot: click empty space to drop a battery there, it flies over to eat it.
-// Click the robot to say hi. Left alone, it rolls into the corner and naps.
+// Click the robot to say hi, or grab and throw it. Left alone, it walks to the corner and naps.
 (() => {
   'use strict';
 
@@ -38,6 +38,9 @@
   let walkFrame = 0;
   let walkAt = 0;
   let bubbleTimer = 0;
+  let vx = 0, vy = 0, rot = 0, squash = 0;
+  let grab = null;            // {dx, dy, startX, startY, startT, moved, samples}
+  let suppressClick = false;
 
   function setFrame(i) {
     sprite.style.backgroundPosition = `${-i * size()}px 0`;
@@ -64,6 +67,39 @@
     setTimeout(() => h.remove(), 1200);
   }
 
+  function debris(cx, cy, strength) {
+    const n = Math.min(10, 3 + Math.round(strength * 6));
+    const colors = ['#faecce', '#e8d0a6', '#787c8a', '#3a2e2a'];
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div');
+      d.className = 'site-bot-debris';
+      d.style.background = colors[i % colors.length];
+      document.body.append(d);
+      let px_ = cx, py_ = cy, dvx = (Math.random() - 0.5) * 0.5, dvy = -Math.random() * 0.45 - 0.1;
+      const born = now();
+      const step = () => {
+        const age = now() - born;
+        if (age > 650) { d.remove(); return; }
+        dvy += 0.0016 * 16; px_ += dvx * 16; py_ += dvy * 16;
+        d.style.transform = `translate(${Math.round(px_)}px, ${Math.round(py_)}px)`;
+        d.style.opacity = String(1 - age / 650);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  }
+
+  function bonk(cx, cy, strength) {
+    const b = document.createElement('div');
+    b.className = 'site-bot-bonk';
+    b.textContent = strength > 0.9 ? 'KWANG!' : 'BONK!';
+    b.style.transform = `translate(${Math.round(cx)}px, ${Math.round(cy)}px)`;
+    document.body.append(b);
+    setTimeout(() => b.remove(), 700);
+    debris(cx, cy, strength);
+    squash = 1;
+  }
+
   function dropBattery(cx, cy) {
     if (battery) return;
     const el = document.createElement('div');
@@ -72,7 +108,7 @@
     const w = 12 * px(), h = 16 * px();
     battery = { el, x: clamp(cx, w, window.innerWidth - w), y: clamp(cy - h / 2, 8, window.innerHeight - h - 10), landed: true, born: now() };
     lastInput = now();
-    if (state === 'sleep' || state === 'idle' || state === 'toCorner' || state === 'happy') enter('idle');
+    if (['sleep', 'idle', 'toCorner', 'happy'].includes(state)) enter('idle');
   }
 
   function goTo(tx, ty, next) {
@@ -97,6 +133,35 @@
     // state machine
     let frame = FRAMES.stand;
     hop = 0;
+    squash = Math.max(0, squash - dt / 180);
+    if (state === 'held') {
+      frame = FRAMES.eat;
+      rot = Math.max(-25, Math.min(25, rot * 0.85 + vx * 6));
+    }
+    if (state === 'thrown') {
+      frame = FRAMES.happy;
+      vy += 0.0022 * dt;
+      x += vx * dt; y += vy * dt;
+      rot += vx * dt * 0.6;
+      const maxX = window.innerWidth - size() - 4, minY = 4, maxY = floorY();
+      const hit = (speed, hx, hy) => { const st = Math.min(1.5, speed / 1.2); if (speed > 0.35) bonk(hx, hy, st); };
+      if (x < 4) { hit(Math.abs(vx), 4, y + size() / 2); x = 4; vx = -vx * 0.55; }
+      if (x > maxX) { hit(Math.abs(vx), maxX + size(), y + size() / 2); x = maxX; vx = -vx * 0.55; }
+      if (y < minY) { hit(Math.abs(vy), x + size() / 2, minY); y = minY; vy = -vy * 0.55; }
+      if (y > maxY) {
+        hit(Math.abs(vy), x + size() / 2, maxY + size() - 6);
+        y = maxY; vy = -vy * 0.5; vx *= 0.8;
+        if (Math.abs(vy) < 0.12) { vy = 0; vx *= 0.6; }
+        if (Math.abs(vy) < 0.01 && Math.abs(vx) < 0.05) {
+          vx = 0; rot = 0; say('@_@'); lastInput = t; enter('dizzy');
+        }
+      }
+    }
+    if (state === 'dizzy') {
+      frame = Math.floor((t - stateAt) / 150) % 2 ? FRAMES.blink : FRAMES.sleep;
+      if (t - stateAt > 1100) enter('idle');
+    }
+    if (state !== 'thrown' && state !== 'held') rot *= 0.8;
     if (state === 'idle') {
       if (battery && battery.landed) {
         const side = battery.x > x + size() / 2 ? 1 : -1;
@@ -141,7 +206,7 @@
     }
 
     setFrame(frame);
-    bot.style.transform = `translate(${Math.round(x)}px, ${Math.round(y - hop)}px)`;
+    bot.style.transform = `translate(${Math.round(x)}px, ${Math.round(y - hop + squash * 6)}px) rotate(${rot.toFixed(1)}deg) scale(${(1 + squash * 0.15).toFixed(3)}, ${(1 - squash * 0.2).toFixed(3)})`;
     requestAnimationFrame(tick);
   }
 
@@ -150,19 +215,59 @@
   }
 
   document.addEventListener('click', (e) => {
+    if (suppressClick || grab) return;
     if (e.button !== 0 || isInteractive(e.target)) return;
     const sel = window.getSelection && window.getSelection();
     if (sel && String(sel).length > 0) return;
     dropBattery(e.clientX, e.clientY);
   });
 
-  bot.addEventListener('click', (e) => {
-    e.stopPropagation();
-    lastInput = now();
-    say(['beep!', 'boop!', 'hi!'][Math.floor(Math.random() * 3)]);
-    if (state === 'eat') return;
-    enter('happy');
+  bot.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    bot.setPointerCapture(e.pointerId);
+    grab = { dx: e.clientX - x, dy: e.clientY - y, sx: e.clientX, sy: e.clientY, st: now(), moved: false, samples: [[e.clientX, e.clientY, now()]], prev: state };
   });
+
+  bot.addEventListener('pointermove', (e) => {
+    if (!grab) return;
+    if (!grab.moved && Math.hypot(e.clientX - grab.sx, e.clientY - grab.sy) > 5) {
+      grab.moved = true;
+      if (battery && state === 'eat') { /* keep battery */ }
+      enter('held');
+      say('whoa!');
+    }
+    if (!grab.moved) return;
+    const t = now();
+    const nx = clamp(e.clientX - grab.dx, 4, window.innerWidth - size() - 4);
+    const ny = clamp(e.clientY - grab.dy, 4, floorY());
+    grab.samples.push([e.clientX, e.clientY, t]);
+    if (grab.samples.length > 6) grab.samples.shift();
+    vx = (nx - x) / Math.max(16, t - (grab.lastT || t - 16));
+    grab.lastT = t;
+    x = nx; y = ny;
+  });
+
+  const release = (e) => {
+    if (!grab) return;
+    const g = grab; grab = null;
+    lastInput = now();
+    if (!g.moved) {
+      say(['beep!', 'boop!', 'hi!'][Math.floor(Math.random() * 3)]);
+      if (state !== 'eat') enter('happy');
+      return;
+    }
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 50);
+    const a = g.samples[0], b = g.samples[g.samples.length - 1];
+    const dt = Math.max(16, b[2] - a[2]);
+    vx = clamp((b[0] - a[0]) / dt, -2.2, 2.2);
+    vy = clamp((b[1] - a[1]) / dt, -2.2, 2.2);
+    enter('thrown');
+  };
+  bot.addEventListener('pointerup', release);
+  bot.addEventListener('pointercancel', release);
+  bot.addEventListener('click', (e) => e.stopPropagation());
 
   window.addEventListener('resize', () => {
     if (hidden.matches) { bot.remove(); if (battery) battery.el.remove(); return; }
