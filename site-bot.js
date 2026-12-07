@@ -62,7 +62,7 @@
       c.style.top = `${(20 + oy) * p}px`;
       c.style.width = c.style.height = `${p}px`;
       let col = i < lit ? '#78e678' : '#46604e';
-      if (energy < 1 && i === 0) col = Math.floor(t / 300) % 2 ? '#ff5a4a' : '#46604e';
+      if (energy < 1 && i === 0) col = Math.floor(t / 350) % 2 ? '#ff5a4a' : '#ffb347';   // last cell: red/orange warning, never looks empty
       c.style.background = col;
     });
   }
