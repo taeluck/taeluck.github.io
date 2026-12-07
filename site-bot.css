@@ -230,3 +230,11 @@
     display: none !important;
   }
 }
+
+/* Phone: leave room at the end of the page so the robot never covers the last line. */
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference),
+       (hover: none) and (prefers-reduced-motion: no-preference) {
+  body {
+    padding-bottom: 72px;
+  }
+}
