@@ -26,6 +26,12 @@
   transition: opacity 0.4s ease;
 }
 
+.site-bot-cell {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
 #site-bot[data-state="held"] {
   cursor: grabbing;
 }

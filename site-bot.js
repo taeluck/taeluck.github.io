@@ -1,5 +1,6 @@
 // Little pixel robot: click empty space to drop a battery there, it flies over to eat it.
 // Click the robot to say hi, or grab and throw it. Left alone, it walks to the corner and naps.
+// Its battery gauge drains over time; when empty it collapses until you drop a battery.
 (() => {
   'use strict';
 
@@ -19,10 +20,15 @@
   bot.setAttribute('aria-hidden', 'true');
   bot.innerHTML =
     '<div class="site-bot-shadow"></div><div class="site-bot-sprite"></div>' +
-    '<div class="site-bot-bubble"></div><div class="site-bot-z">z</div>';
+    '<div class="site-bot-bubble"></div><div class="site-bot-z">z</div>' +
+    '<i class="site-bot-cell"></i><i class="site-bot-cell"></i><i class="site-bot-cell"></i>';
   document.body.append(bot);
   const sprite = bot.querySelector('.site-bot-sprite');
   const bubble = bot.querySelector('.site-bot-bubble');
+  const cells = [...bot.querySelectorAll('.site-bot-cell')];
+  // vertical offset (in sprite pixels) of the gauge for each frame
+  const GAUGE_OY = [2, 2, 2, 1, 2, 5, 2, 1, 2, 1];
+  const DRAIN_MS = 35000;      // one gauge cell lasts this long
 
   const corner = () => window.innerWidth - size() - 24;
   let x = corner();
@@ -41,9 +47,23 @@
   let vx = 0, vy = 0, rot = 0, squash = 0;
   let grab = null;            // {dx, dy, startX, startY, startT, moved, samples}
   let suppressClick = false;
+  let energy = 3;
+  let wobT = -1e9, wobAmp = 0, lastScrollY = window.scrollY, lastScrollT = now(), hungrySaid = false;
 
   function setFrame(i) {
     sprite.style.backgroundPosition = `${-i * size()}px 0`;
+  }
+
+  function drawGauge(frame, t) {
+    const p = px(), oy = GAUGE_OY[frame] || 2, lit = Math.ceil(energy - 1e-6);
+    cells.forEach((c, i) => {
+      c.style.left = `${(10 + i * 2) * p}px`;
+      c.style.top = `${(20 + oy) * p}px`;
+      c.style.width = c.style.height = `${p}px`;
+      let col = i < lit ? '#78e678' : '#46604e';
+      if (energy < 1 && i === 0) col = Math.floor(t / 300) % 2 ? '#ff5a4a' : '#46604e';
+      c.style.background = col;
+    });
   }
 
   function enter(next) {
@@ -109,6 +129,7 @@
     battery = { el, x: clamp(cx, w, window.innerWidth - w), y: clamp(cy - h / 2, 8, window.innerHeight - h - 10), landed: true, born: now() };
     lastInput = now();
     if (['sleep', 'idle', 'toCorner', 'happy'].includes(state)) enter('idle');
+    if (state === 'dead') say('...!');
   }
 
   function goTo(tx, ty, next) {
@@ -127,16 +148,35 @@
       const age = t - battery.born;
       const scale = Math.min(1, age / 160);
       const bob = Math.sin(age / 300) * 2;
-      battery.el.style.transform = `translate(${Math.round(battery.x - 6 * px())}px, ${Math.round(battery.y + bob)}px) scale(${scale})`;
+      if (state === 'dead' && age > 400) {
+        const bx = x + size() / 2, by = y + size() - 16 * px();
+        const dx = bx - battery.x, dy = by - battery.y, d = Math.hypot(dx, dy);
+        const v = Math.min(d, (0.4 + Math.min(1, (age - 400) / 800) * 0.8) * dt);
+        if (d > 1) { battery.x += dx / d * v; battery.y += dy / d * v; }
+        if (d < 24) {
+          heart(battery.x, battery.y - 30); battery.el.remove(); battery = null;
+          energy = 1; hungrySaid = false; say('revived!'); enter('getup');
+        }
+      }
+      if (battery) battery.el.style.transform = `translate(${Math.round(battery.x - 6 * px())}px, ${Math.round(battery.y + bob)}px) scale(${scale})`;
     }
 
     // state machine
     let frame = FRAMES.stand;
     hop = 0;
     squash = Math.max(0, squash - dt / 180);
+    if (state !== 'dead') {
+      energy = Math.max(0, energy - dt / DRAIN_MS);
+      if (energy < 1 && !hungrySaid && ['idle', 'sleep'].includes(state)) { hungrySaid = true; say('hungry...'); }
+      if (energy <= 0 && !['held', 'thrown'].includes(state)) { say('low battery...'); enter('dead'); }
+    }
     if (state === 'held') {
-      frame = FRAMES.eat;
-      rot = Math.max(-25, Math.min(25, rot * 0.85 + vx * 6));
+      frame = FRAMES.walk[Math.floor(t / 70) % 4];
+      rot = Math.max(-25, Math.min(25, vx * 6)) + Math.sin(t / 45) * 7;
+    }
+    if (state === 'dead') {
+      frame = FRAMES.sleep;
+      rot += (90 - rot) * Math.min(1, dt / 160);
     }
     if (state === 'thrown') {
       frame = FRAMES.happy;
@@ -159,7 +199,7 @@
         if (Math.abs(vx) < 0.03) {
           vx = 0;
           rot = ((rot + 180) % 360 + 360) % 360 - 180;   // nearest upright
-          enter('getup');
+          if (energy <= 0) { say('low battery...'); enter('dead'); } else enter('getup');
         }
       }
     }
@@ -174,7 +214,12 @@
       rot = Math.sin((t - stateAt) / 90) * 4 * (1 - (t - stateAt) / 900);
       if (t - stateAt > 900) { rot = 0; enter('idle'); }
     }
-    if (!['thrown', 'held', 'getup', 'dizzy'].includes(state)) rot *= 0.8;
+    if (!['thrown', 'held', 'getup', 'dizzy', 'dead'].includes(state)) rot *= 0.8;
+    let wob = 0;
+    if (!['thrown', 'held', 'dead'].includes(state)) {
+      const age = t - wobT;
+      if (age < 900) wob = wobAmp * Math.sin(age / 55) * Math.exp(-age / 300);
+    }
     if (state === 'idle') {
       if (battery && battery.landed) {
         const side = battery.x > x + size() / 2 ? 1 : -1;
@@ -204,7 +249,9 @@
       frame = Math.floor((t - stateAt) / 160) % 2 ? FRAMES.eat : FRAMES.stand;
       if (t - stateAt > 1100) {
         if (battery) { heart(battery.x, battery.y - 30); battery.el.remove(); battery = null; }
-        say('yum!');
+        say(energy > 2.5 ? 'full!' : 'yum!');
+        energy = Math.min(3, Math.floor(energy) + 1);
+        hungrySaid = false;
         enter('happy');
       }
     }
@@ -219,7 +266,8 @@
     }
 
     setFrame(frame);
-    bot.style.transform = `translate(${Math.round(x)}px, ${Math.round(y - hop + squash * 6)}px) rotate(${rot.toFixed(1)}deg) scale(${(1 + squash * 0.15).toFixed(3)}, ${(1 - squash * 0.2).toFixed(3)})`;
+    drawGauge(frame, t);
+    bot.style.transform = `translate(${Math.round(x)}px, ${Math.round(y - hop + squash * 6)}px) rotate(${(rot + wob).toFixed(1)}deg) scale(${(1 + squash * 0.15).toFixed(3)}, ${(1 - squash * 0.2).toFixed(3)})`;
     requestAnimationFrame(tick);
   }
 
@@ -255,10 +303,12 @@
     const t = now();
     const nx = clamp(e.clientX - grab.dx, 4, window.innerWidth - size() - 4);
     const ny = clamp(e.clientY - grab.dy, 4, floorY());
-    grab.samples.push([e.clientX, e.clientY, t]);
-    if (grab.samples.length > 12) grab.samples.shift();
-    vx = (nx - x) / Math.max(16, t - (grab.lastT || t - 16));
-    grab.lastT = t;
+    const gdt = Math.max(8, t - (grab.lastT || t - 16));
+    const ix = (e.clientX - (grab.lx ?? e.clientX)) / gdt, iy = (e.clientY - (grab.ly ?? e.clientY)) / gdt;
+    grab.ex = (grab.ex || 0) * 0.55 + ix * 0.45;   // smoothed hand velocity
+    grab.ey = (grab.ey || 0) * 0.55 + iy * 0.45;
+    grab.lx = e.clientX; grab.ly = e.clientY; grab.lastT = t;
+    vx = grab.ex;
     x = nx; y = ny;
   });
 
@@ -267,25 +317,34 @@
     const g = grab; grab = null;
     lastInput = now();
     if (!g.moved) {
+      if (state === 'dead') { say('need battery...'); return; }
       say(['beep!', 'boop!', 'hi!'][Math.floor(Math.random() * 3)]);
       if (state !== 'eat') enter('happy');
       return;
     }
     suppressClick = true;
     setTimeout(() => { suppressClick = false; }, 50);
-    const tEnd = now();
-    const recent = g.samples.filter((p) => tEnd - p[2] < 100);
-    const pts = recent.length >= 2 ? recent : g.samples.slice(-2);
-    const a = pts[0], b = pts[pts.length - 1];
-    const dt = Math.max(16, b[2] - a[2]);
-    vx = clamp((b[0] - a[0]) / dt, -2.2, 2.2);
-    vy = clamp((b[1] - a[1]) / dt, -2.2, 2.2);
-    if (pts.length < 2 || tEnd - b[2] > 120) { vx = 0; vy = 0; }
+    // Forgiving release: use the smoothed hand speed, fading out only if the
+    // hand has been still for a while before letting go.
+    const still = now() - (g.lastT || now());
+    const keep = clamp(1 - (still - 60) / 260, 0, 1);
+    vx = clamp((g.ex || 0) * 1.15 * keep, -2.2, 2.2);
+    vy = clamp((g.ey || 0) * 1.15 * keep, -2.2, 2.2);
     enter('thrown');
   };
   bot.addEventListener('pointerup', release);
   bot.addEventListener('pointercancel', release);
   bot.addEventListener('click', (e) => e.stopPropagation());
+
+  window.addEventListener('scroll', () => {
+    const t = now(), dy = window.scrollY - lastScrollY, dt = Math.max(16, t - lastScrollT);
+    lastScrollY = window.scrollY; lastScrollT = t;
+    const speed = Math.abs(dy) / dt;
+    if (speed > 0.6 && t - wobT > 500) {
+      wobT = t; wobAmp = Math.min(14, speed * 4) * Math.sign(dy || 1);
+      if (speed > 2.5 && state !== 'dead') say('whoa!');
+    }
+  }, { passive: true });
 
   window.addEventListener('resize', () => {
     if (hidden.matches) { bot.remove(); if (battery) battery.el.remove(); return; }
