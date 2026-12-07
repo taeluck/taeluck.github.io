@@ -1,7 +1,7 @@
 // Phone version of the pixel robot: a reading-progress buddy.
 // It walks along the bottom edge as you scroll, its battery fills with your progress,
 // it cheers at the end, and tapping it flies you back to the top.
-// Extras: a short comment when you reach each section, a nap when you stop scrolling,
+// Extras: a hello hop when the page opens, a nap when you stop scrolling,
 // a flip on double-tap, and sparkles when the battery is full.
 (() => {
   'use strict';
@@ -36,13 +36,6 @@
   let x = 8, lastScrollAt = now(), walkFrame = 0, walkAt = 0, cheered = false, flyingAt = -1e9, bubbleTimer = 0;
   let flipAt = -1e9, napping = false, lastTap = 0, tapTimer = 0, lastY = window.scrollY;
   const NAP_AFTER = 7000;
-  let userScrolled = false;   // no section comments until the visitor actually scrolls
-
-  // one short comment per section, the first time you scroll down to it
-  const LINES = { News: "what's new!", Research: 'my research!', Awards: 'trophies!', Education: 'school days', Experience: 'been busy!', Miscellaneous: 'fun stuff!' };
-  const sections = [...document.querySelectorAll('h2')]
-    .map((h) => ({ h, line: LINES[h.textContent.trim()], done: false }))
-    .filter((v) => v.line);
 
   function sparkle() {
     const colors = ['#ffd166', '#7ff0cf', '#ff8fb1'];
@@ -107,13 +100,6 @@
       frame = (t % 3600) < 140 ? FRAMES.blink : (Math.floor(t / 800) % 2 ? FRAMES.antenna : FRAMES.stand);
     }
     if (p < 0.9) cheered = false;
-    if (!napping && userScrolled) {
-      for (const sct of sections) {
-        if (sct.done) continue;
-        const top = sct.h.getBoundingClientRect().top;
-        if (top < window.innerHeight * 0.45 && top > 0) { sct.done = true; if (p < 0.985) say(sct.line, 1400); break; }
-      }
-    }
 
     sprite.style.backgroundPosition = `${-frame * SIZE}px 0`;
 
@@ -140,7 +126,6 @@
 
   window.addEventListener('scroll', () => {
     lastScrollAt = now();
-    if (window.scrollY > 60) userScrolled = true;
     if (napping) { napping = false; delete bot.dataset.nap; }
     lastY = window.scrollY;
   }, { passive: true });
@@ -168,7 +153,17 @@
   });
 
   const img = new Image();
-  img.addEventListener('load', () => { bot.classList.add('ready'); requestAnimationFrame(tick); });
+  img.addEventListener('load', () => {
+    bot.classList.add('ready');
+    requestAnimationFrame(tick);
+    // say hello once per visit so people notice the little robot
+    let greeted = false;
+    try { greeted = sessionStorage.getItem('botHello') === '1'; sessionStorage.setItem('botHello', '1'); } catch (e) {}
+    if (!greeted && window.scrollY < 40) {
+      setTimeout(() => { flyingAt = now() - 350; say('hi! tap me', 2200); }, 900);
+      setTimeout(() => { flyingAt = now() - 350; }, 1500);
+    }
+  });
   img.addEventListener('error', () => { bot.remove(); shadow.remove(); bubble.remove(); });
   img.src = 'images/bot-strip.png';
 })();
