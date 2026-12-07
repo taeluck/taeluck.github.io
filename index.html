@@ -978,14 +978,13 @@
                 <td style="padding:16px;width:100%;vertical-align:middle;text-align:center;">
           
                   <video
-                    class="lazy-video"
+                    autoplay
                     muted
                     loop
                     playsinline
-                    preload="none"
                     poster="images/quadruped_robots_poster.jpg"
-                    style="width:100%;max-width:640px;border-radius:8px;aspect-ratio:16/9;">
-                    <source data-src="images/quadruped_robots_web.mp4" type="video/mp4">
+                    style="width:100%;max-width:640px;border-radius:8px;">
+                    <source src="images/quadruped_robots_web.mp4" type="video/mp4">
                   </video>
           
                   <p style="
@@ -1050,22 +1049,6 @@
     lucide.createIcons();
   </script>
 
-  <script>
-    // Load and autoplay videos marked .lazy-video only when they come near the screen.
-    (() => {
-      const vids = document.querySelectorAll('video.lazy-video');
-      const start = (v) => {
-        v.querySelectorAll('source[data-src]').forEach((s) => { s.src = s.dataset.src; s.removeAttribute('data-src'); });
-        v.load();
-        const p = v.play(); if (p && p.catch) p.catch(() => {});
-      };
-      if (!('IntersectionObserver' in window)) { vids.forEach(start); return; }
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((e) => { if (e.isIntersecting) { start(e.target); io.unobserve(e.target); } });
-      }, { rootMargin: '300px 0px' });
-      vids.forEach((v) => io.observe(v));
-    })();
-  </script>
   <script src="site-bot.js?v=18" defer></script>
 </body>
 </html>
