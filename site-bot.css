@@ -21,7 +21,7 @@
   cursor: grab;
   touch-action: none;
   user-select: none;
-  transform-origin: 50% 90%;
+  transform-origin: 50% 50%;
   opacity: 0;
   transition: opacity 0.4s ease;
 }
