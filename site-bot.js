@@ -19,12 +19,19 @@
   bot.id = 'site-bot';
   bot.setAttribute('aria-hidden', 'true');
   bot.innerHTML =
-    '<div class="site-bot-shadow"></div><div class="site-bot-sprite"></div>' +
-    '<div class="site-bot-bubble"></div><div class="site-bot-z">z</div>' +
+    '<div class="site-bot-sprite"></div>' +
+    '<div class="site-bot-z">z</div>' +
     '<i class="site-bot-cell"></i><i class="site-bot-cell"></i><i class="site-bot-cell"></i>';
   document.body.append(bot);
   const sprite = bot.querySelector('.site-bot-sprite');
-  const bubble = bot.querySelector('.site-bot-bubble');
+  const shadow = document.createElement('div');
+  shadow.className = 'site-bot-shadow';
+  shadow.setAttribute('aria-hidden', 'true');
+  document.body.append(shadow);
+  const bubble = document.createElement('div');
+  bubble.className = 'site-bot-bubble';
+  bubble.setAttribute('aria-hidden', 'true');
+  document.body.append(bubble);
   const cells = [...bot.querySelectorAll('.site-bot-cell')];
   // vertical offset (in sprite pixels) of the gauge for each frame
   const GAUGE_OY = [2, 2, 2, 1, 2, 5, 2, 1, 2, 1, 5, 5];
@@ -132,12 +139,6 @@
   }
 
   function bonk(cx, cy, strength) {
-    const b = document.createElement('div');
-    b.className = 'site-bot-bonk';
-    b.textContent = strength > 0.9 ? 'KWANG!' : 'BONK!';
-    b.style.transform = `translate(${Math.round(cx)}px, ${Math.round(cy)}px)`;
-    document.body.append(b);
-    setTimeout(() => b.remove(), 700);
     debris(cx, cy, strength);
     squash = 1;
   }
@@ -297,6 +298,15 @@
 
     setFrame(frame);
     drawGauge(frame, t);
+    const bx = clamp(x + size() / 2, 60, window.innerWidth - 60);
+    const by = Math.max(28, y - hop - 6);
+    bubble.style.transform = `translate(${Math.round(bx)}px, ${Math.round(by)}px) translate(-50%, -100%)`;
+    // shadow stays on the floor; smaller and fainter the higher the robot is
+    const lift = clamp((floorY() - (y - hop)) / 420, 0, 1);
+    const sw = size() * 0.56 * (1 - lift * 0.6);
+    shadow.style.width = `${Math.round(sw)}px`;
+    shadow.style.opacity = String(1 - lift * 0.75);
+    shadow.style.transform = `translate(${Math.round(x + size() / 2 - sw / 2)}px, ${Math.round(floorY() + size() - 2 * px())}px)`;
     bot.style.transform = `translate(${Math.round(x)}px, ${Math.round(y - hop + squash * 6)}px) rotate(${(rot + wob).toFixed(1)}deg) scale(${(1 + squash * 0.15).toFixed(3)}, ${(1 - squash * 0.2).toFixed(3)})`;
     requestAnimationFrame(tick);
   }
@@ -377,7 +387,7 @@
   }, { passive: true });
 
   window.addEventListener('resize', () => {
-    if (hidden.matches) { bot.remove(); if (battery) battery.el.remove(); return; }
+    if (hidden.matches) { bot.remove(); bubble.remove(); shadow.remove(); if (battery) battery.el.remove(); return; }
     x = clamp(x, 8, window.innerWidth - size() - 8);
     y = clamp(y, 8, floorY());
     if (state === 'sleep') { x = corner(); y = floorY(); }
@@ -389,6 +399,6 @@
     bot.classList.add('ready');
     requestAnimationFrame(tick);
   });
-  img.addEventListener('error', () => bot.remove());
+  img.addEventListener('error', () => { bot.remove(); bubble.remove(); shadow.remove(); });
   img.src = 'images/bot-strip.png';
 })();
