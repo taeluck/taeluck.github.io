@@ -221,12 +221,43 @@
   .site-bot-m-bubble.show {
     opacity: 1;
   }
+
+  #site-bot-m {
+    transform-origin: 50% 50%;
+    touch-action: manipulation;
+  }
+
+  #site-bot-m::after {
+    content: "z";
+    position: absolute;
+    right: -4px;
+    top: -2px;
+    color: #8a8a86;
+    font: 600 13px ui-monospace, Menlo, monospace;
+    opacity: 0;
+  }
+
+  #site-bot-m[data-nap]::after {
+    animation: site-bot-z 1.6s ease-out infinite;
+  }
+
+  .site-bot-m-spark {
+    display: block;
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 51;
+    width: 4px;
+    height: 4px;
+    pointer-events: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #site-bot-m,
   .site-bot-m-shadow,
-  .site-bot-m-bubble {
+  .site-bot-m-bubble,
+  .site-bot-m-spark {
     display: none !important;
   }
 }
