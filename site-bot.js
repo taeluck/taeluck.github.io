@@ -28,7 +28,7 @@
   const cells = [...bot.querySelectorAll('.site-bot-cell')];
   // vertical offset (in sprite pixels) of the gauge for each frame
   const GAUGE_OY = [2, 2, 2, 1, 2, 5, 2, 1, 2, 1];
-  const DRAIN_MS = 20000;      // one gauge cell lasts this long
+  const DRAIN_MS = 10000;      // one gauge cell lasts this long
 
   const corner = () => window.innerWidth - size() - 24;
   let x = corner();
