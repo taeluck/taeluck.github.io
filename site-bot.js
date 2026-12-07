@@ -1,4 +1,4 @@
-// Little pixel robot: click empty space to drop a battery, it goes to eat it.
+// Little pixel robot: click empty space to drop a battery there, it flies over to eat it.
 // Click the robot to say hi. Left alone, it rolls into the corner and naps.
 (() => {
   'use strict';
@@ -26,7 +26,9 @@
 
   const corner = () => window.innerWidth - size() - 24;
   let x = corner();
+  let y = floorY();
   let target = x;
+  let targetY = y;
   let state = 'idle';
   let stateAt = now();
   let lastInput = now();
@@ -67,14 +69,15 @@
     const el = document.createElement('div');
     el.className = 'site-bot-battery';
     document.body.append(el);
-    const w = 12 * px();
-    battery = { el, x: clamp(cx, w, window.innerWidth - w), y: clamp(cy, 0, floorY()), vy: 0, landed: false };
+    const w = 12 * px(), h = 16 * px();
+    battery = { el, x: clamp(cx, w, window.innerWidth - w), y: clamp(cy - h / 2, 8, window.innerHeight - h - 10), landed: true, born: now() };
     lastInput = now();
-    if (state === 'sleep' || state === 'idle' || state === 'toCorner') enter('idle');
+    if (state === 'sleep' || state === 'idle' || state === 'toCorner' || state === 'happy') enter('idle');
   }
 
-  function goTo(tx, next) {
+  function goTo(tx, ty, next) {
     target = clamp(tx, 8, window.innerWidth - size() - 8);
+    targetY = clamp(ty, 8, floorY());
     enter(next);
   }
 
@@ -83,19 +86,12 @@
     const dt = Math.min(50, t - last);
     last = t;
 
-    // falling battery
+    // battery floats where it was dropped
     if (battery) {
-      const ground = window.innerHeight - 10 - 16 * px();
-      if (!battery.landed) {
-        battery.vy += 0.0018 * dt;
-        battery.y += battery.vy * dt;
-        if (battery.y >= ground) {
-          battery.y = ground;
-          if (battery.vy > 0.2) battery.vy *= -0.35;
-          else battery.landed = true;
-        }
-      }
-      battery.el.style.transform = `translate(${Math.round(battery.x - 6 * px())}px, ${Math.round(battery.y)}px)`;
+      const age = t - battery.born;
+      const scale = Math.min(1, age / 160);
+      const bob = Math.sin(age / 300) * 2;
+      battery.el.style.transform = `translate(${Math.round(battery.x - 6 * px())}px, ${Math.round(battery.y + bob)}px) scale(${scale})`;
     }
 
     // state machine
@@ -104,25 +100,26 @@
     if (state === 'idle') {
       if (battery && battery.landed) {
         const side = battery.x > x + size() / 2 ? 1 : -1;
-        goTo(battery.x - size() / 2 - side * (size() / 2 + 2 * px()), 'toBattery');
+        const bh = 16 * px();
+        goTo(battery.x - size() / 2 - side * (size() / 2 + 2 * px()), battery.y + bh - size(), 'toBattery');
       } else if (t - lastInput > 9000) {
-        goTo(corner(), 'toCorner');
+        goTo(corner(), floorY(), 'toCorner');
       } else {
         frame = (t % 3600) < 140 ? FRAMES.blink : (Math.floor(t / 700) % 2 ? FRAMES.antenna : FRAMES.stand);
       }
     }
     if (state === 'toBattery' || state === 'toCorner') {
       const fast = state === 'toBattery';
-      const d = target - x;
-      const v = (fast ? 0.22 : 0.06) * dt;
+      const dx = target - x, dy = targetY - y, dist = Math.hypot(dx, dy);
+      const v = (fast ? 0.32 : 0.09) * dt;
       if (t - walkAt > (fast ? 90 : 170)) { walkFrame = (walkFrame + 1) % 4; walkAt = t; }
       frame = FRAMES.walk[walkFrame];
-      if (Math.abs(d) <= v) {
-        x = target;
+      if (dist <= v) {
+        x = target; y = targetY;
         if (fast && battery) enter('eat');
         else enter('sleep');
       } else {
-        x += Math.sign(d) * v;
+        x += dx / dist * v; y += dy / dist * v;
       }
     }
     if (state === 'eat') {
@@ -144,7 +141,7 @@
     }
 
     setFrame(frame);
-    bot.style.transform = `translate(${Math.round(x)}px, ${Math.round(floorY() - hop)}px)`;
+    bot.style.transform = `translate(${Math.round(x)}px, ${Math.round(y - hop)}px)`;
     requestAnimationFrame(tick);
   }
 
@@ -170,6 +167,8 @@
   window.addEventListener('resize', () => {
     if (hidden.matches) { bot.remove(); if (battery) battery.el.remove(); return; }
     x = clamp(x, 8, window.innerWidth - size() - 8);
+    y = clamp(y, 8, floorY());
+    if (state === 'sleep') { x = corner(); y = floorY(); }
   }, { passive: true });
 
   const img = new Image();

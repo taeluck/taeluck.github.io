@@ -92,6 +92,7 @@
   background: url("images/bot-battery.png") no-repeat;
   background-size: 100% 100%;
   pointer-events: none;
+  transform-origin: 50% 100%;
 }
 
 .site-bot-pop {
