@@ -598,8 +598,8 @@
               <!-- Paper 5 -->
                 <tr class="paper-row">
                   <td style="padding:16px;width:22%;vertical-align:top;">
-                    <img
-                      src="images/HOI_motion.png"
+                    <img loading="lazy" decoding="async"
+                      src="images/thumbs/HOI_motion.jpg"
                       width="100%"
                       alt="HOI motion generation">
                   </td>
@@ -637,7 +637,7 @@
                               muted
                               loop
                               playsinline
-                              poster="images/footrecon.png"
+                              poster="images/thumbs/footrecon.jpg"
                               style="width:100%;height:auto;border-radius:4px;">
                               <source src="images/footrecon_widestaircase.mp4" type="video/mp4">
                             </video>
@@ -693,8 +693,8 @@
                         <tr class="paper-row">
           
                           <td style="padding:16px;width:22%;vertical-align:top;">
-                            <img
-                              src="images/Locomotion.png"
+                            <img loading="lazy" decoding="async"
+                              src="images/thumbs/Locomotion.jpg"
                               width="100%"
                               alt="paper thumbnail">
                           </td>
@@ -733,7 +733,7 @@
               <!-- Paper 2 -->
               <tr class="paper-row">
                 <td style="padding:16px;width:22%;vertical-align:top;">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src="images/panorama_stitching.png"
                     width="100%"
                     alt="paper thumbnail">
@@ -772,8 +772,8 @@
                         <tr class="paper-row">
           
                           <td style="padding:16px;width:22%;vertical-align:top;">
-                            <img
-                              src="images/Augmentation.png"
+                            <img loading="lazy" decoding="async"
+                              src="images/thumbs/Augmentation.jpg"
                               width="100%"
                               alt="paper thumbnail">
                           </td>
@@ -845,7 +845,7 @@
                       <!-- UNIST -->
                       <tr class="cv-row">
                         <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/Unist_logo_trim.png"
+                          <img loading="lazy" decoding="async" src="images/Unist_logo_trim.png"
                                alt="UNIST logo"
                                style="width:105px;height:105px;object-fit:contain;">
                         </td>
@@ -865,7 +865,7 @@
                       
                       <tr class="cv-row">
                         <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/kookmin_University.png" alt="Kookmin University logo"
+                          <img loading="lazy" decoding="async" src="images/kookmin_University.png" alt="Kookmin University logo"
                               style="width:90px;height:90px;object-fit:contain;">
                         </td>
                       
@@ -899,7 +899,7 @@
           
                       <tr class="cv-row">
                         <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/3Dvision_Robotics_lab_trim.png" alt="3D Vision and Robotics Lab logo"
+                          <img loading="lazy" decoding="async" src="images/3Dvision_Robotics_lab_trim.png" alt="3D Vision and Robotics Lab logo"
                                style="width:100%;max-width:130px;height:auto;object-fit:contain;">
                         </td>
                         <td style="padding:0;width:58%;vertical-align:middle;line-height:1.6;">
@@ -913,7 +913,7 @@
                       
                       <tr class="cv-row">
                         <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/postech_logo.png" alt="POSTECH logo"
+                          <img loading="lazy" decoding="async" src="images/postech_logo.png" alt="POSTECH logo"
                                style="width:100%;max-width:64px;height:auto;object-fit:contain;">
                         </td>
                         <td style="padding:0;width:58%;vertical-align:middle;line-height:1.6;">
@@ -927,7 +927,7 @@
 
                       <tr class="cv-row">
                         <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/kookmin_University.png" alt="Kookmin University logo"
+                          <img loading="lazy" decoding="async" src="images/kookmin_University.png" alt="Kookmin University logo"
                                style="width:100%;max-width:80px;height:auto;object-fit:contain;">
                         </td>
                         <td style="padding:0;width:58%;vertical-align:middle;line-height:1.6;">
@@ -942,7 +942,7 @@
                       
                       <tr class="cv-row">
                         <td style="padding:0;width:18%;vertical-align:middle;text-align:center;">
-                          <img src="images/army_emblem.png"
+                          <img loading="lazy" decoding="async" src="images/army_emblem.png"
                                alt="Republic of Korea Army emblem"
                                style="width:auto;height:68px;max-width:100%;object-fit:contain;">
                         </td>
@@ -978,12 +978,14 @@
                 <td style="padding:16px;width:100%;vertical-align:middle;text-align:center;">
           
                   <video
-                    autoplay
+                    class="lazy-video"
                     muted
                     loop
                     playsinline
-                    style="width:100%;max-width:640px;border-radius:8px;">
-                    <source src="images/quadruped robots.mp4" type="video/mp4">
+                    preload="none"
+                    poster="images/quadruped_robots_poster.jpg"
+                    style="width:100%;max-width:640px;border-radius:8px;aspect-ratio:16/9;">
+                    <source data-src="images/quadruped_robots_web.mp4" type="video/mp4">
                   </video>
           
                   <p style="
@@ -1048,6 +1050,22 @@
     lucide.createIcons();
   </script>
 
+  <script>
+    // Load and autoplay videos marked .lazy-video only when they come near the screen.
+    (() => {
+      const vids = document.querySelectorAll('video.lazy-video');
+      const start = (v) => {
+        v.querySelectorAll('source[data-src]').forEach((s) => { s.src = s.dataset.src; s.removeAttribute('data-src'); });
+        v.load();
+        const p = v.play(); if (p && p.catch) p.catch(() => {});
+      };
+      if (!('IntersectionObserver' in window)) { vids.forEach(start); return; }
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => { if (e.isIntersecting) { start(e.target); io.unobserve(e.target); } });
+      }, { rootMargin: '300px 0px' });
+      vids.forEach((v) => io.observe(v));
+    })();
+  </script>
   <script src="site-bot.js?v=18" defer></script>
 </body>
 </html>
