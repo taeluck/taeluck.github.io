@@ -149,3 +149,84 @@
     display: none !important;
   }
 }
+
+/* ===== Phone version: reading-progress robot (see site-bot-mobile.js) ===== */
+#site-bot-m,
+.site-bot-m-shadow,
+.site-bot-m-bubble {
+  display: none;
+}
+
+@media (max-width: 800px), (hover: none) {
+  #site-bot-m,
+  .site-bot-m-shadow,
+  .site-bot-m-bubble {
+    display: block;
+    position: fixed;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+
+  #site-bot-m {
+    z-index: 50;
+    width: 48px;
+    height: 48px;
+    pointer-events: auto;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    -webkit-tap-highlight-color: transparent;
+    image-rendering: pixelated;
+  }
+
+  #site-bot-m.ready {
+    opacity: 1;
+  }
+
+  #site-bot-m .site-bot-m-sprite {
+    width: 100%;
+    height: 100%;
+    background-image: url("images/bot-strip.png");
+    background-repeat: no-repeat;
+    background-size: 576px 48px;
+  }
+
+  #site-bot-m .site-bot-m-cell {
+    position: absolute;
+    display: block;
+  }
+
+  .site-bot-m-shadow {
+    z-index: 49;
+    width: 27px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  .site-bot-m-bubble {
+    z-index: 52;
+    padding: 2px 8px;
+    border: 2px solid #3a2e2a;
+    border-radius: 4px;
+    background: #fff;
+    color: #3a2e2a;
+    font: 600 12px/1.4 ui-monospace, Menlo, monospace;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .site-bot-m-bubble.show {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #site-bot-m,
+  .site-bot-m-shadow,
+  .site-bot-m-bubble {
+    display: none !important;
+  }
+}
