@@ -1011,12 +1011,7 @@
                     <tbody>
                       <tr>
                         <td style="width:140px; vertical-align:middle;">
-                          <div style="width:120px; overflow:hidden;">
-                            <script
-                              type="text/javascript"
-                              id="clstr_globe"
-                              src="//clustrmaps.com/globe.js?d=g_qKpVJX4XFXSuHKHOBwqaM_nV91SzIgJUEzyrEGCsU"></script>
-                          </div>
+                          <div id="clstr-slot" style="width:120px; overflow:hidden;"></div>
                         </td>
                         <td></td>
                       </tr>
@@ -1044,9 +1039,21 @@
   </table>
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer onload="lucide.createIcons()"></script>
   <script>
-    lucide.createIcons();
+    // Visitor globe: load only after the page has finished loading, so a slow
+    // third-party server can never keep the page "loading".
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const slot = document.getElementById('clstr-slot');
+        if (!slot) return;
+        const sc = document.createElement('script');
+        sc.id = 'clstr_globe';
+        sc.async = true;
+        sc.src = 'https://clustrmaps.com/globe.js?d=g_qKpVJX4XFXSuHKHOBwqaM_nV91SzIgJUEzyrEGCsU';
+        slot.appendChild(sc);
+      }, 800);
+    });
   </script>
 
   <script src="site-bot.js?v=18" defer></script>
