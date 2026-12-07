@@ -7,7 +7,7 @@
   const hidden = window.matchMedia('(max-width: 800px), (hover: none), (prefers-reduced-motion: reduce)');
   if (hidden.matches) return;
 
-  const FRAMES = { stand: 0, blink: 1, antenna: 2, happy: 3, eat: 4, sleep: 5, walk: [6, 7, 8, 9] };
+  const FRAMES = { stand: 0, blink: 1, antenna: 2, happy: 3, eat: 4, sleep: 5, walk: [6, 7, 8, 9], dead: 10, deadBattery: 11 };
   const FRAME_PX = 30;
   const px = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bot-px')) || 3;
   const size = () => FRAME_PX * px();
@@ -27,7 +27,7 @@
   const bubble = bot.querySelector('.site-bot-bubble');
   const cells = [...bot.querySelectorAll('.site-bot-cell')];
   // vertical offset (in sprite pixels) of the gauge for each frame
-  const GAUGE_OY = [2, 2, 2, 1, 2, 5, 2, 1, 2, 1];
+  const GAUGE_OY = [2, 2, 2, 1, 2, 5, 2, 1, 2, 1, 5, 5];
   const DRAIN_MS = 3000;      // one gauge cell lasts this long
 
   const corner = () => window.innerWidth - size() - 24;
@@ -48,6 +48,7 @@
   let grab = null;            // {dx, dy, startX, startY, startT, moved, samples}
   let suppressClick = false;
   let energy = 3;
+  let dropped = false;
   let wobT = -1e9, wobAmp = 0, lastScrollY = window.scrollY, lastScrollT = now(), hungrySaid = false;
 
   function setFrame(i) {
@@ -67,6 +68,7 @@
   }
 
   function enter(next) {
+    if (next === 'dead') dropped = false;
     state = next;
     stateAt = now();
     bot.dataset.state = next;
@@ -103,6 +105,26 @@
         dvy += 0.0016 * 16; px_ += dvx * 16; py_ += dvy * 16;
         d.style.transform = `translate(${Math.round(px_)}px, ${Math.round(py_)}px)`;
         d.style.opacity = String(1 - age / 650);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  }
+
+  function dust(cx, cy) {
+    for (let i = 0; i < 6; i++) {
+      const d = document.createElement('div');
+      d.className = 'site-bot-debris';
+      d.style.background = i % 2 ? '#d8d3c8' : '#bdb7aa';
+      document.body.append(d);
+      const dir = i < 3 ? -1 : 1, born = now();
+      let px_ = cx + dir * 20, py_ = cy, dvx = dir * (0.08 + Math.random() * 0.12), dvy = -0.05 - Math.random() * 0.08;
+      const step = () => {
+        const age = now() - born;
+        if (age > 500) { d.remove(); return; }
+        px_ += dvx * 16; py_ += dvy * 16; dvy += 0.004;
+        d.style.transform = `translate(${Math.round(px_)}px, ${Math.round(py_)}px)`;
+        d.style.opacity = String(1 - age / 500);
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -175,8 +197,16 @@
       rot = Math.max(-25, Math.min(25, vx * 6)) + Math.sin(t / 45) * 7;
     }
     if (state === 'dead') {
-      frame = FRAMES.sleep;
-      rot += (90 - rot) * Math.min(1, dt / 160);
+      // wobble... wobble... then flop down, then show X eyes / empty battery
+      const k = t - stateAt;
+      if (k < 650) {
+        frame = FRAMES.blink;
+        rot = Math.sin(k / 55) * 9 * (1 - k / 650);
+      } else {
+        if (!dropped) { dropped = true; squash = 1; dust(x + size() / 2, y + size() - 4); }
+        rot = 0;
+        frame = Math.floor((k - 650) / 700) % 2 ? FRAMES.deadBattery : FRAMES.dead;
+      }
     }
     if (state === 'thrown') {
       frame = FRAMES.happy;

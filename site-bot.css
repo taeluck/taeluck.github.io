@@ -45,7 +45,7 @@
   height: 100%;
   background-image: url("images/bot-strip.png");
   background-repeat: no-repeat;
-  background-size: calc(300px * var(--bot-px)) calc(30px * var(--bot-px));
+  background-size: calc(360px * var(--bot-px)) calc(30px * var(--bot-px));
 }
 
 #site-bot .site-bot-shadow {
