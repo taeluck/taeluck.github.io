@@ -140,34 +140,47 @@
     }
     if (state === 'thrown') {
       frame = FRAMES.happy;
-      vy += 0.0022 * dt;
+      vy = Math.min(vy + 0.0013 * dt, 1.4);
       x += vx * dt; y += vy * dt;
-      rot += vx * dt * 0.6;
       const maxX = window.innerWidth - size() - 4, minY = 4, maxY = floorY();
+      const onFloor = y >= maxY - 0.5 && Math.abs(vy) < 0.02;
+      rot += (onFloor ? vx * 0.25 : vx * 0.6) * dt;
       const hit = (speed, hx, hy) => { const st = Math.min(1.5, speed / 1.2); if (speed > 0.35) bonk(hx, hy, st); };
       if (x < 4) { hit(Math.abs(vx), 4, y + size() / 2); x = 4; vx = -vx * 0.55; }
       if (x > maxX) { hit(Math.abs(vx), maxX + size(), y + size() / 2); x = maxX; vx = -vx * 0.55; }
       if (y < minY) { hit(Math.abs(vy), x + size() / 2, minY); y = minY; vy = -vy * 0.55; }
       if (y > maxY) {
         hit(Math.abs(vy), x + size() / 2, maxY + size() - 6);
-        y = maxY; vy = -vy * 0.5; vx *= 0.8;
-        if (Math.abs(vy) < 0.12) { vy = 0; vx *= 0.6; }
-        if (Math.abs(vy) < 0.01 && Math.abs(vx) < 0.05) {
-          vx = 0; rot = 0; say('@_@'); lastInput = t; enter('dizzy');
+        y = maxY; vy = -vy * 0.5; vx *= 0.75;
+        if (Math.abs(vy) < 0.12) vy = 0;
+      }
+      if (y >= maxY && vy === 0) {
+        vx *= Math.pow(0.992, dt);            // floor friction
+        if (Math.abs(vx) < 0.03) {
+          vx = 0;
+          rot = ((rot + 180) % 360 + 360) % 360 - 180;   // nearest upright
+          enter('getup');
         }
       }
     }
-    if (state === 'dizzy') {
-      frame = Math.floor((t - stateAt) / 150) % 2 ? FRAMES.blink : FRAMES.sleep;
-      if (t - stateAt > 1100) enter('idle');
+    if (state === 'getup') {
+      frame = FRAMES.blink;
+      rot *= Math.pow(0.985, dt);
+      hop = Math.sin(Math.min(1, (t - stateAt) / 350) * Math.PI) * 3 * px();
+      if (t - stateAt > 400) { rot = 0; say('@_@'); lastInput = t; enter('dizzy'); }
     }
-    if (state !== 'thrown' && state !== 'held') rot *= 0.8;
+    if (state === 'dizzy') {
+      frame = Math.floor((t - stateAt) / 160) % 2 ? FRAMES.blink : FRAMES.stand;
+      rot = Math.sin((t - stateAt) / 90) * 4 * (1 - (t - stateAt) / 900);
+      if (t - stateAt > 900) { rot = 0; enter('idle'); }
+    }
+    if (!['thrown', 'held', 'getup', 'dizzy'].includes(state)) rot *= 0.8;
     if (state === 'idle') {
       if (battery && battery.landed) {
         const side = battery.x > x + size() / 2 ? 1 : -1;
         const bh = 16 * px();
         goTo(battery.x - size() / 2 - side * (size() / 2 + 2 * px()), battery.y + bh - size(), 'toBattery');
-      } else if (t - lastInput > 9000) {
+      } else if (t - lastInput > 6000) {
         goTo(corner(), floorY(), 'toCorner');
       } else {
         frame = (t % 3600) < 140 ? FRAMES.blink : (Math.floor(t / 700) % 2 ? FRAMES.antenna : FRAMES.stand);
@@ -234,6 +247,7 @@
     if (!grab.moved && Math.hypot(e.clientX - grab.sx, e.clientY - grab.sy) > 5) {
       grab.moved = true;
       if (battery && state === 'eat') { /* keep battery */ }
+      vx = 0; vy = 0;
       enter('held');
       say('whoa!');
     }
@@ -242,7 +256,7 @@
     const nx = clamp(e.clientX - grab.dx, 4, window.innerWidth - size() - 4);
     const ny = clamp(e.clientY - grab.dy, 4, floorY());
     grab.samples.push([e.clientX, e.clientY, t]);
-    if (grab.samples.length > 6) grab.samples.shift();
+    if (grab.samples.length > 12) grab.samples.shift();
     vx = (nx - x) / Math.max(16, t - (grab.lastT || t - 16));
     grab.lastT = t;
     x = nx; y = ny;
@@ -259,10 +273,14 @@
     }
     suppressClick = true;
     setTimeout(() => { suppressClick = false; }, 50);
-    const a = g.samples[0], b = g.samples[g.samples.length - 1];
+    const tEnd = now();
+    const recent = g.samples.filter((p) => tEnd - p[2] < 100);
+    const pts = recent.length >= 2 ? recent : g.samples.slice(-2);
+    const a = pts[0], b = pts[pts.length - 1];
     const dt = Math.max(16, b[2] - a[2]);
     vx = clamp((b[0] - a[0]) / dt, -2.2, 2.2);
     vy = clamp((b[1] - a[1]) / dt, -2.2, 2.2);
+    if (pts.length < 2 || tEnd - b[2] > 120) { vx = 0; vy = 0; }
     enter('thrown');
   };
   bot.addEventListener('pointerup', release);
