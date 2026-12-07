@@ -96,22 +96,35 @@
     setTimeout(() => h.remove(), 1200);
   }
 
+  // Impact debris: little pixel bits fly out, land on the floor, stay a while, then fade.
+  let debrisCount = 0;
   function debris(cx, cy, strength) {
     const n = Math.min(10, 3 + Math.round(strength * 6));
     const colors = ['#faecce', '#e8d0a6', '#787c8a', '#3a2e2a'];
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n && debrisCount < 60; i++) {
       const d = document.createElement('div');
       d.className = 'site-bot-debris';
       d.style.background = colors[i % colors.length];
       document.body.append(d);
+      debrisCount++;
       let px_ = cx, py_ = cy, dvx = (Math.random() - 0.5) * 0.5, dvy = -Math.random() * 0.45 - 0.1;
       const born = now();
+      let lastT = born, restAt = 0;
       const step = () => {
-        const age = now() - born;
-        if (age > 650) { d.remove(); return; }
-        dvy += 0.0016 * 16; px_ += dvx * 16; py_ += dvy * 16;
+        const t = now(), dt = Math.min(50, t - lastT); lastT = t;
+        const ground = window.innerHeight - 10 - 6;
+        if (!restAt) {
+          dvy += 0.0016 * dt; px_ += dvx * dt; py_ += dvy * dt;
+          if (px_ < 0 || px_ > window.innerWidth - 6) { dvx = -dvx * 0.5; px_ = clamp(px_, 0, window.innerWidth - 6); }
+          if (py_ >= ground) {
+            py_ = ground; dvy = -dvy * 0.35; dvx *= 0.6;
+            if (Math.abs(dvy) < 0.05) restAt = t;
+          }
+        }
+        const life = restAt ? t - restAt : 0;
+        if (life > 6000) { d.remove(); debrisCount--; return; }
+        d.style.opacity = life > 5000 ? String(1 - (life - 5000) / 1000) : '1';
         d.style.transform = `translate(${Math.round(px_)}px, ${Math.round(py_)}px)`;
-        d.style.opacity = String(1 - age / 650);
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);

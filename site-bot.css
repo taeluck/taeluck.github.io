@@ -128,7 +128,16 @@
   100% { opacity: 0; translate: 0 -26px; }
 }
 
-.site-bot-debris,
+.site-bot-debris {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 51;
+  width: 6px;
+  height: 6px;
+  pointer-events: none;
+}
+
 /* Hidden on small screens and for people who prefer less motion. */
 @media (max-width: 800px), (hover: none), (prefers-reduced-motion: reduce) {
   #site-bot,
