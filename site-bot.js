@@ -188,7 +188,7 @@
     hop = 0;
     squash = Math.max(0, squash - dt / 180);
     if (state !== 'dead') {
-      energy = Math.max(0, energy - dt / DRAIN_MS);
+      if (!['eat', 'happy', 'getup'].includes(state)) energy = Math.max(0, energy - dt / DRAIN_MS);
       if (energy < 1 && !hungrySaid && ['idle', 'sleep'].includes(state)) { hungrySaid = true; say('hungry...'); }
       if (energy <= 0 && !['held', 'thrown'].includes(state)) { say('low battery...'); enter('dead'); }
     }
@@ -280,7 +280,7 @@
       if (t - stateAt > 1100) {
         if (battery) { heart(battery.x, battery.y - 30); battery.el.remove(); battery = null; }
         say(energy > 2.5 ? 'full!' : 'yum!');
-        energy = Math.min(3, Math.floor(energy) + 1);
+        energy = Math.min(3, Math.ceil(energy - 1e-6) + 1);   // one more visible cell
         hungrySaid = false;
         enter('happy');
       }
