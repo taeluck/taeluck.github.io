@@ -41,7 +41,7 @@
       /* ===== Intro ===== */
       .intro-row {
         display: flex;
-        flex-direction: column-reverse;
+        flex-direction: column;
         align-items: center;
       }
 
@@ -52,14 +52,15 @@
         padding: 12px 20px !important;
       }
 
-      .intro-row > td:last-child {
+      .intro-row > td.intro-photo {
         width: 180px !important;
         max-width: 180px !important;
         padding-top: 20px !important;
         padding-bottom: 0 !important;
       }
 
-      .intro-row > td:last-child img {
+      .intro-row > td.intro-photo img {
+        margin: 0 auto !important;
         width: 150px !important;
         height: 200px !important;
         max-width: 150px !important;
@@ -256,6 +257,16 @@
           }
 
           /* ===== Uniform logo size (desktop) ===== */
+          .intro-row .name { text-align: center; }
+
+          @media (min-width: 701px) {
+            .intro-main { padding-left: 4% !important; }
+            .intro-main .name,
+            .intro-main .intro-text { text-align: left; }
+            .intro-main .profile-links { justify-content: flex-start; }
+            .intro-br { display: none; }
+          }
+
           @media (min-width: 701px) {
             .cv-row > td:first-child img {
               width: auto !important;
@@ -403,9 +414,18 @@
           <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;">
             <tbody>
               <tr class="intro-row">
-                <td style="padding:2.5%;width:63%;vertical-align:middle;">
+                <td class="intro-photo" style="padding:2.5% 0 2.5% 16px;width:26%;max-width:26%;vertical-align:middle;">
+                  <a href="images/profile_beach.jpg">
+                    <img
+                      src="images/profile_beach.jpg?v=2"
+                      alt="profile photo"
+                      style="display:block;margin:0;width:100%;max-width:210px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;">
+                  </a>
+                </td>
 
-                  <p class="name" style="text-align:center;">
+                <td class="intro-main" style="padding:2.5%;width:74%;vertical-align:middle;">
+
+                  <p class="name">
                     Taebok Lee
                   </p>
                   
@@ -443,15 +463,6 @@
                   </div>
 
                   
-                </td>
-
-                <td style="padding:2.5%;width:37%;max-width:37%;">
-                  <a href="images/profile_beach.jpg">
-                    <img
-                      src="images/profile_beach.jpg?v=2"
-                      alt="profile photo"
-                      style="display:block;margin:0 auto;width:100%;max-width:210px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;">
-                  </a>
                 </td>
               </tr>
             </tbody>
